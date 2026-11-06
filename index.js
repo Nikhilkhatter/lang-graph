@@ -6,9 +6,11 @@ import {
 } from "@langchain/langgraph";
 import {
     analyzeCode,
+    fixCode,
     generateCode,
     runTests
 } from "./nodes/index.js";
+import { decideNextStep } from "./routers/decideNextStep.js";
 
 // 1. Define the shared state
 const ReviewState = Annotation.Root({
@@ -23,11 +25,20 @@ const workflow = new StateGraph(ReviewState)
     .addNode("analyzeCode", analyzeCode)
     .addNode("generateCode", generateCode)
     .addNode("runTests", runTests)
+    .addNode("fixCode", fixCode)
 
     .addEdge(START, "analyzeCode")
     .addEdge("analyzeCode", "generateCode")
     .addEdge("generateCode", "runTests")
-    .addEdge("runTests", END);
+    .addConditionalEdges(
+        "runTests",
+        decideNextStep,
+        {
+            success: END,
+            fix: "fixCode"
+        }
+    )
+    .addEdge("fixCode", "runTests");
 
 // 3. Compile the graph
 const graph = workflow.compile();
