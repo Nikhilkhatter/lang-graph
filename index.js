@@ -17,7 +17,8 @@ const ReviewState = Annotation.Root({
     code: Annotation(),
     analysis: Annotation(),
     generatedCode: Annotation(),
-    testResult: Annotation()
+    testResult: Annotation(),
+    attempts: Annotation()
 });
 
 // 2. Build the graph
@@ -35,6 +36,7 @@ const workflow = new StateGraph(ReviewState)
         decideNextStep,
         {
             success: END,
+            failure: END,
             fix: "fixCode"
         }
     )
@@ -45,7 +47,8 @@ const graph = workflow.compile();
 
 // 4. Execute the graph
 const result = await graph.invoke({
-    code: "function add(a, b) { return a + b; }"
+    code: "function add(a, b) { return a + b; }",
+    attempts: 0
 });
 
 console.log("\nFinal State:");

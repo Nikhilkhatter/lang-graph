@@ -4,7 +4,8 @@ export async function runTests(state) {
     const passed = state.generatedCode.includes("return a + b");
 
     return {
-        testResult: passed ? "passed" : "failed"
+        testResult: passed ? "passed" : "failed",
+        attempts: state.attempts + 1
     };
 }
 

@@ -3,5 +3,9 @@ export function decideNextStep(state) {
         return "success";
     }
 
+    if (state.attempts >= 3) {
+        return "failure";
+    }
+
     return "fix";
 }
