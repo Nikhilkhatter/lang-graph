@@ -3,7 +3,12 @@ export async function generateCode(state) {
 
     return {
         generatedCode: state.code,
-        logs: ["Code generation completed"]
+        logs: [
+            {
+                node: "generateCode",
+                message: "Code generation completed"
+            }
+        ]
     };
 }
 

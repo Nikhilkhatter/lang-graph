@@ -3,7 +3,12 @@ export async function analyzeCode(state) {
 
     return {
         analysis: "This function adds two numbers.",
-        logs: ["Code analysis completed"]
+        logs: [
+            {
+                node: "analyzeCode",
+                message: "Code analysis completed"
+            }
+        ]
     };
 }
 
