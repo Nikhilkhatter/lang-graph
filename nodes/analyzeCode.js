@@ -1,8 +1,9 @@
 export async function analyzeCode(state) {
-    console.log("Analyzing code...", state);
+    console.log("Analyzing code...");
 
     return {
-        analysis: "This function adds two numbers."
+        analysis: "This function adds two numbers.",
+        logs: ["Code analysis completed"]
     };
 }
 

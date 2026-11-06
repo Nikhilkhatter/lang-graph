@@ -18,7 +18,11 @@ const ReviewState = Annotation.Root({
     analysis: Annotation(),
     generatedCode: Annotation(),
     testResult: Annotation(),
-    attempts: Annotation()
+    attempts: Annotation(),
+    logs: Annotation({
+        reducer: (existing, update) => [...existing, ...update],
+        default: () => []
+    })
 });
 
 // 2. Build the graph

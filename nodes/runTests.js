@@ -1,5 +1,5 @@
 export async function runTests(state) {
-    console.log("Running tests...", state);
+    console.log("Running tests...");
 
     const passed = state.generatedCode.includes("return a + b");
 
