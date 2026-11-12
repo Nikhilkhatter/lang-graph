@@ -18,11 +18,13 @@ const ReviewState = Annotation.Root({
     analysis: Annotation(),
     generatedCode: Annotation(),
     testResult: Annotation(),
-    attempts: Annotation(),
+    attempts: Annotation({
+        default: () => 0
+    }),
     logs: Annotation({
         reducer: (existing, update) => [
             ...existing,
-            ...(Array.isArray(update) ? update : [update])
+            ...(update == null ? [] : Array.isArray(update) ? update : [update])
         ],
         default: () => []
     })
