@@ -20,7 +20,10 @@ const ReviewState = Annotation.Root({
     testResult: Annotation(),
     attempts: Annotation(),
     logs: Annotation({
-        reducer: (existing, update) => [...existing, ...update],
+        reducer: (existing, update) => [
+            ...existing,
+            ...(Array.isArray(update) ? update : [update])
+        ],
         default: () => []
     })
 });
@@ -50,10 +53,26 @@ const workflow = new StateGraph(ReviewState)
 const graph = workflow.compile();
 
 // 4. Execute the graph
-const result = await graph.invoke({
+console.log("=== Case 1: Passing input ===");
+const passResult = await graph.invoke({
     code: "function add(a, b) { return a + b; }",
     attempts: 0
 });
+console.log("\nFinal State (Passing):");
+console.log(passResult);
 
-console.log("\nFinal State:");
-console.log(result);
+console.log("\n=== Case 2: Failing input recovered on retry ===");
+const retryPassResult = await graph.invoke({
+    code: "function add(a, b) { return a - b; }",
+    attempts: 0
+});
+console.log("\nFinal State (Recovered):");
+console.log(retryPassResult);
+
+console.log("\n=== Case 3: Unfixable input hits bounded retry limit ===");
+const failResult = await graph.invoke({
+    code: "function subtract(a, b) { return a - b; }",
+    attempts: 0
+});
+console.log("\nFinal State (Failed):");
+console.log(failResult);

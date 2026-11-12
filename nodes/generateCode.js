@@ -1,5 +1,5 @@
 export async function generateCode(state) {
-    console.log("Generating code...", state);
+    console.log("Generating code...");
 
     return {
         generatedCode: state.code,
@@ -11,4 +11,3 @@ export async function generateCode(state) {
         ]
     };
 }
-

@@ -1,7 +1,7 @@
 export async function runTests(state) {
     console.log("Running tests...");
 
-    const passed = state.generatedCode.includes("return a + b");
+    const passed = state.generatedCode?.includes("return a + b") ?? false;
     const attempts = state.attempts + 1;
 
     return {
@@ -16,4 +16,3 @@ export async function runTests(state) {
         ]
     };
 }
-
