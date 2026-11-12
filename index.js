@@ -12,10 +12,15 @@ import {
     fixCode,
     generateCode,
     runTests,
-    requestHumanApproval
+    requestHumanApproval,
+    rejectCode,
+    prepareTestRetry
 } from "./nodes/index.js";
 
 import { decideNextStep } from "./routers/decideNextStep.js";
+import { decideAfterApproval } from "./routers/decideAfterApproval.js";
+import { prepareHumanRevision } from "./nodes/prepareHumanRevision.js";
+
 
 // 1. Define shared state
 const ReviewState = Annotation.Root({
@@ -23,12 +28,14 @@ const ReviewState = Annotation.Root({
     analysis: Annotation(),
     generatedCode: Annotation(),
     testResult: Annotation(),
-
     attempts: Annotation({
         reducer: (_, update) => update,
         default: () => 0
     }),
-
+    reviewAttempts: Annotation({
+        reducer: (_, update) => update,
+        default: () => 0
+    }),
     logs: Annotation({
         reducer: (existing, update) => [
             ...existing,
@@ -40,6 +47,7 @@ const ReviewState = Annotation.Root({
         ],
         default: () => []
     }),
+    fixReason: Annotation(),
     approval: Annotation()
 });
 
@@ -53,63 +61,97 @@ const workflow = new StateGraph(ReviewState)
     .addNode("runTests", runTests)
     .addNode("fixCode", fixCode)
     .addNode("requestHumanApproval", requestHumanApproval)
+    .addNode("rejectCode", rejectCode)
+    .addNode("prepareTestRetry", prepareTestRetry)
+    .addNode("prepareHumanRevision", prepareHumanRevision)
 
     .addEdge(START, "analyzeCode")
     .addEdge("analyzeCode", "generateCode")
     .addEdge("generateCode", "runTests")
-
     .addConditionalEdges("runTests", decideNextStep, {
         success: "requestHumanApproval",
         failure: END,
-        fix: "fixCode"
+        fix: "prepareTestRetry"
     })
-
+    .addEdge("prepareTestRetry", "fixCode")
+    .addEdge("prepareHumanRevision", "fixCode")
     .addEdge("fixCode", "runTests")
-    .addEdge("requestHumanApproval", END);
+    .addConditionalEdges("requestHumanApproval", decideAfterApproval, {
+        approved: END,
+        revise: "prepareHumanRevision",
+        rejected: "rejectCode"
+    })
+    .addEdge("rejectCode", END);
 
 // 4. Compile ONCE
 const graph = workflow.compile({ checkpointer });
 
-// 5. Thread configuration
 const config = {
     configurable: {
-        thread_id: "code-review-1"
+        thread_id: "code-review-001"
     }
 };
 
-// 6. Execute the workflow
-const result = await graph.invoke({
+// Start workflow
+const result1 = await graph.invoke({
     code: "function add(a, b) { return a - b; }"
 }, config);
 
-const resumedResult = await graph.invoke(
-    new Command({
-        resume: "approved"
-    }),
+// First human decision: reject
+const result2 = await graph.invoke(
+    new Command({ resume: "rejected" }),
     config
 );
 
-console.log("\nResumed Final State:");
-console.log(resumedResult);
+// Second human decision: approve
+const result3 = await graph.invoke(
+    new Command({ resume: "approved" }),
+    config
+);
+
+console.log("Final result:", result3);
+
+// 5. Thread configuration
+/* const approvalConfig = {
+    configurable: {
+        thread_id: "code-review-approved"
+    }
+};
+
+const rejectionConfig = {
+    configurable: {
+        thread_id: "code-review-rejected"
+    }
+};
+
+const result1 = await graph.invoke({
+    code: "function add(a, b) { return a - b; }"
+}, approvalConfig);
+
+const approvedResult = await graph.invoke(
+    new Command({ resume: "approved" }),
+    approvalConfig
+);
+
+console.log("Approved workflow:", approvedResult.approval);
+
+const result2 = await graph.invoke({
+    code: "function add(a, b) { return a - b; }"
+}, rejectionConfig);
+
+const rejectedResult = await graph.invoke(
+    new Command({ resume: "rejected" }),
+    rejectionConfig
+);
+
+console.log("Rejected workflow:", rejectedResult.approval);
+console.log("Last log:", rejectedResult.logs.at(-1));
 
 
-/* console.log("\nFinal State:");
-console.log(result); */
+const approvedSnapshot = await graph.getState(approvalConfig);
+const rejectedSnapshot = await graph.getState(rejectionConfig);
 
-const snapshot = await graph.getState(config);
+console.log("Approved snapshot:", approvedSnapshot.values);
+console.log("Rejected snapshot:", rejectedSnapshot.values); */
 
-console.log("\nSaved Checkpoint State:");
-console.log(snapshot.values);
-
-// 7. Inspect intermediate checkpoints saved by MemorySaver
-/* console.log("\nCheckpoint History (latest -> earliest):");
-for await (const step of graph.getStateHistory(config)) {
-    console.log({
-        step: step.metadata?.step,
-        next: step.next,
-        attempts: step.values.attempts,
-        testResult: step.values.testResult,
-        generatedCode: step.values.generatedCode,
-        checkpointId: step.config.configurable.checkpoint_id
-    });
-} */
+//graph.getStateHistory(config) - read graph checkpt history steps reverse in order

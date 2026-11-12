@@ -1,10 +1,15 @@
 export async function fixCode(state) {
     console.log("Fixing code...");
 
-    const fixedCode =
-        state.attempts === 2 && state.code?.includes("function add")
-            ? "function add(a, b) { return a + b; }"
-            : "function add(a, b) { return a * b; }";
+    let fixedCode;
+
+    if (state.fixReason === "test_failure") {
+        // Automated test correction
+        fixedCode = "function add(a, b) { return a + b; }"
+    } else if (state.fixReason === "human_rejection") {
+        // Human-requested correction
+        fixedCode = "function add(a, b) { return a + b; }";
+    }
 
     return {
         generatedCode: fixedCode,

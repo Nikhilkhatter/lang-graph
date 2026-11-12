@@ -9,6 +9,7 @@ export async function requestHumanApproval(state) {
 
     return {
         approval: decision,
+        reviewAttempts: state.reviewAttempts + 1,
         logs: [{
             node: "requestHumanApproval",
             message: `Human decision: ${decision}`
