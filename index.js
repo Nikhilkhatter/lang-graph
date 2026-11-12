@@ -65,46 +65,35 @@ const workflow = new StateGraph(ReviewState)
 // 4. Compile ONCE
 const graph = workflow.compile({ checkpointer });
 
-// 5. Helper to create independent thread configurations
-const createConfig = (threadId) => ({
+// 5. Thread configuration
+const config = {
     configurable: {
-        thread_id: threadId
+        thread_id: "code-review-1"
     }
-});
+};
 
-// 6. Execute three independent workflows
-const cases = [
-    {
-        name: "Passing input",
-        threadId: "code-review-pass",
-        code: "function add(a, b) { return a + b; }"
-    },
-    {
-        name: "Recovered input",
-        threadId: "code-review-retry",
-        code: "function add(a, b) { return a - b; }"
-    },
-    {
-        name: "Unfixable input",
-        threadId: "code-review-fail",
-        code: "function subtract(a, b) { return a - b; }"
-    }
-];
+// 6. Execute the workflow
+const result = await graph.invoke({
+    code: "function add(a, b) { return a - b; }"
+}, config);
 
-for (const testCase of cases) {
-    const config = createConfig(testCase.threadId);
+console.log("\nFinal State:");
+console.log(result);
 
-    console.log(`\n=== ${testCase.name} ===`);
+const snapshot = await graph.getState(config);
 
-    const result = await graph.invoke({
-        code: testCase.code,
-    }, config);
+console.log("\nSaved Checkpoint State:");
+console.log(snapshot.values);
 
-    console.log("Final State:");
-    console.log(result);
-
-    const snapshot = await graph.getState(config);
-
-    console.log("Saved Checkpoint State:");
-    console.log(snapshot.values);
+// 7. Inspect intermediate checkpoints saved by MemorySaver
+console.log("\nCheckpoint History (latest -> earliest):");
+for await (const step of graph.getStateHistory(config)) {
+    console.log({
+        step: step.metadata?.step,
+        next: step.next,
+        attempts: step.values.attempts,
+        testResult: step.values.testResult,
+        generatedCode: step.values.generatedCode,
+        checkpointId: step.config.configurable.checkpoint_id
+    });
 }
