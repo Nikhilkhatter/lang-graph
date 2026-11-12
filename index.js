@@ -4,7 +4,6 @@ import {
     START,
     END,
     MemorySaver,
-    Command
 } from "@langchain/langgraph";
 
 import {
@@ -84,32 +83,7 @@ const workflow = new StateGraph(ReviewState)
     .addEdge("rejectCode", END);
 
 // 4. Compile ONCE
-const graph = workflow.compile({ checkpointer });
-
-const config = {
-    configurable: {
-        thread_id: "code-review-001"
-    }
-};
-
-// Start workflow
-const result1 = await graph.invoke({
-    code: "function add(a, b) { return a - b; }"
-}, config);
-
-// First human decision: reject
-const result2 = await graph.invoke(
-    new Command({ resume: "rejected" }),
-    config
-);
-
-// Second human decision: approve
-const result3 = await graph.invoke(
-    new Command({ resume: "approved" }),
-    config
-);
-
-console.log("Final result:", result3);
+export const graph = workflow.compile({ checkpointer });
 
 // 5. Thread configuration
 /* const approvalConfig = {
