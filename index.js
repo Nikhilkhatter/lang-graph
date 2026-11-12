@@ -3,14 +3,16 @@ import {
     StateGraph,
     START,
     END,
-    MemorySaver
+    MemorySaver,
+    Command
 } from "@langchain/langgraph";
 
 import {
     analyzeCode,
     fixCode,
     generateCode,
-    runTests
+    runTests,
+    requestHumanApproval
 } from "./nodes/index.js";
 
 import { decideNextStep } from "./routers/decideNextStep.js";
@@ -37,7 +39,8 @@ const ReviewState = Annotation.Root({
                     : [update])
         ],
         default: () => []
-    })
+    }),
+    approval: Annotation()
 });
 
 // 2. Create checkpointer
@@ -49,18 +52,20 @@ const workflow = new StateGraph(ReviewState)
     .addNode("generateCode", generateCode)
     .addNode("runTests", runTests)
     .addNode("fixCode", fixCode)
+    .addNode("requestHumanApproval", requestHumanApproval)
 
     .addEdge(START, "analyzeCode")
     .addEdge("analyzeCode", "generateCode")
     .addEdge("generateCode", "runTests")
 
     .addConditionalEdges("runTests", decideNextStep, {
-        success: END,
+        success: "requestHumanApproval",
         failure: END,
         fix: "fixCode"
     })
 
-    .addEdge("fixCode", "runTests");
+    .addEdge("fixCode", "runTests")
+    .addEdge("requestHumanApproval", END);
 
 // 4. Compile ONCE
 const graph = workflow.compile({ checkpointer });
@@ -77,8 +82,19 @@ const result = await graph.invoke({
     code: "function add(a, b) { return a - b; }"
 }, config);
 
-console.log("\nFinal State:");
-console.log(result);
+const resumedResult = await graph.invoke(
+    new Command({
+        resume: "approved"
+    }),
+    config
+);
+
+console.log("\nResumed Final State:");
+console.log(resumedResult);
+
+
+/* console.log("\nFinal State:");
+console.log(result); */
 
 const snapshot = await graph.getState(config);
 
@@ -86,7 +102,7 @@ console.log("\nSaved Checkpoint State:");
 console.log(snapshot.values);
 
 // 7. Inspect intermediate checkpoints saved by MemorySaver
-console.log("\nCheckpoint History (latest -> earliest):");
+/* console.log("\nCheckpoint History (latest -> earliest):");
 for await (const step of graph.getStateHistory(config)) {
     console.log({
         step: step.metadata?.step,
@@ -96,4 +112,4 @@ for await (const step of graph.getStateHistory(config)) {
         generatedCode: step.values.generatedCode,
         checkpointId: step.config.configurable.checkpoint_id
     });
-}
+} */
