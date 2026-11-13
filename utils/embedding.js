@@ -197,7 +197,7 @@ async function semanticSearchwithTopKRetrievelandThreshold(question, indexedChun
     return rankedChunks.slice(0, k).filter(chunk => chunk.similarity >= threshold);
 }
 
-const question5 = "Explain your refund policy.";
+/* const question5 = "Explain your refund policy.";
 const results = await semanticSearchwithTopKRetrievelandThreshold(
     question5,
     indexedChunks,
@@ -210,4 +210,6 @@ console.log(
         text: r.text,
         similarity: r.similarity
     }))
-);
+); */
+
+export { generateEmbedding, semanticSearchwithTopKRetrievelandThreshold };
