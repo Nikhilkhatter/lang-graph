@@ -117,7 +117,7 @@ console.log("Most relevant chunk:", result3.text);
 console.log("Similarity:", result3.similarity); */
 
 
-async function semanticSearchwithTopKRetrievel(question, indexedChunks, k = 2) {
+/* async function semanticSearchwithTopKRetrievel(question, indexedChunks, k = 2) {
 
     // 1. Generate embedding for the question
     const questionEmbedding = await generateEmbedding(
@@ -165,6 +165,48 @@ const results2 = await semanticSearchwithTopKRetrievel(
 console.log("Question:", question);
 console.log(
     results2.map(r => ({
+        text: r.text,
+        similarity: r.similarity
+    }))
+); */
+
+
+async function semanticSearchwithTopKRetrievelandThreshold(question, indexedChunks, k = 2, threshold = 0.70) {
+
+    // 1. Generate embedding for the question
+    const questionEmbedding = await generateEmbedding(
+        question,
+        "RETRIEVAL_QUERY"
+    );
+
+    // 2. Calculate similarity against each chunk
+    const rankedChunks = indexedChunks.map(chunk => ({
+        ...chunk,
+        similarity: cosineSimilarity(
+            chunk.embedding,
+            questionEmbedding
+        )
+    }));
+
+    // 3. Sort by similarity (highest first)
+    rankedChunks.sort(
+        (a, b) => b.similarity - a.similarity
+    );
+
+    // 4. Return the most relevant chunk after reducing and maintain threshold to 0.70 
+    return rankedChunks.slice(0, k).filter(chunk => chunk.similarity >= threshold);
+}
+
+const question5 = "Explain your refund policy.";
+const results = await semanticSearchwithTopKRetrievelandThreshold(
+    question5,
+    indexedChunks,
+    3,
+    0.70
+);
+console.log("Question:", question5);
+console.log(
+    results.map(r => ({
         text: r.text,
         similarity: r.similarity
     }))
