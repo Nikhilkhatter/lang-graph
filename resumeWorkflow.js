@@ -3,7 +3,7 @@ import { Command } from "@langchain/langgraph";
 
 const config = {
     configurable: {
-        thread_id: "code-review-001"
+        thread_id: "postgres-test-002"
     }
 };
 

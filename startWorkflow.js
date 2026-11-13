@@ -2,7 +2,7 @@ import { graph } from "./index.js";
 
 const config = {
     configurable: {
-        thread_id: "code-review-001"
+        thread_id: "postgres-test-002"
     }
 };
 

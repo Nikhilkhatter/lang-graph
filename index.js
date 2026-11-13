@@ -3,9 +3,9 @@ import {
     StateGraph,
     START,
     END,
-    MemorySaver,
 } from "@langchain/langgraph";
-
+import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
+import "dotenv/config";
 import {
     analyzeCode,
     fixCode,
@@ -51,7 +51,16 @@ const ReviewState = Annotation.Root({
 });
 
 // 2. Create checkpointer
-const checkpointer = new MemorySaver();
+if (!process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL is missing");
+}
+
+export const checkpointer = PostgresSaver.fromConnString(
+    process.env.DATABASE_URL
+);
+
+// Initialize database tables and migrations
+await checkpointer.setup();
 
 // 3. Build graph
 const workflow = new StateGraph(ReviewState)
