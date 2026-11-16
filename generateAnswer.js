@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { searchChunks } from "./db/searchChunks.js";
+import { modelReranker } from "./utils/modelReranker.js";
 import "dotenv/config";
 
 const ai = new GoogleGenAI({
@@ -9,15 +10,24 @@ const ai = new GoogleGenAI({
 async function generateAnswer(question) {
 
     // 1. Retrieve relevant chunks
-    const chunks = await searchChunks(question, 3, 0.70);
+    const chunks = await searchChunks(question, 6, 0.60);
 
     // 2. Handle the case where nothing relevant was found
     if (chunks.length === 0) {
         return "I couldn't find relevant information in the available documents.";
     }
 
+    const rerankedChunks = await modelReranker(
+        question,
+        chunks
+    );
+
+    const finalChunks = rerankedChunks.slice(0, 3);
+
+    console.info(" finalChunks ", finalChunks)
+
     // 3. Prepare retrieved context
-    const context = chunks
+    const context = finalChunks
         .map((chunk, index) => `${index + 1}. ${chunk.content}`)
         .join("\n");
 

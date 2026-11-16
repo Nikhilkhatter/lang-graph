@@ -2,7 +2,7 @@ import { generateAnswer } from "../generateAnswer.js"
 import { pool } from "../db/db.js"
 
 try {
-    const question = "What is the capital of India?";
+    const question = "How long does a refund take?";
 
     const answer = await generateAnswer(question);
 
