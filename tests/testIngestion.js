@@ -1,5 +1,7 @@
 import { semanticSearchwithTopKRetrievelandThreshold } from "../utils/embedding.js";
 import { ingestDocument } from "../utils/ingestDocument.js";
+import { saveChunks } from "../db/saveChunks.js"
+import { pool } from "../db/db.js";
 
 const document = `
 Customers can request a refund within 30 days
@@ -14,6 +16,10 @@ Digital products are non-refundable.
 `;
 
 const indexedChunks = await ingestDocument(document, 10, 3);
+
+await saveChunks("refund-policy-v1", indexedChunks);
+
+await pool.end();
 
 /* console.log("Total chunks:", indexedChunks.length);
 

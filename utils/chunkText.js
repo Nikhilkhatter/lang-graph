@@ -9,8 +9,6 @@ function chunkText(text, chunkSize = 10, overlap = 3) {
     }
     const words = text.trim().split(/\s+/);
 
-
-
     const chunks = [];
 
     for (let start = 0; start < words.length;) {
